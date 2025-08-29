@@ -1,32 +1,35 @@
-name: Daily Commit (Random Time)
+name: Random Daily Commits
 
 on:
   schedule:
-    - cron: '0 0 * * *'   # Runs once per day at 00:00 UTC
-  workflow_dispatch:        # You can also trigger it manually
+    - cron: '0 0 * * *'   # Once per day at 00:00 UTC
+  workflow_dispatch:        # Allow manual trigger
 
 jobs:
-  build:
+  commits:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
         uses: actions/checkout@v3
 
-      - name: Wait random time
+      - name: Generate random number of commits
+        id: vars
         run: |
-          # Wait between 0 and 720 minutes (12 hours)
-          DELAY=$(( RANDOM % 720 ))
-          echo "Sleeping for $DELAY minutes..."
-          sleep "${DELAY}m"
+          COMMITS=$(( ( RANDOM % 5 ) + 1 ))   # 1–5 commits
+          echo "commits=$COMMITS" >> $GITHUB_OUTPUT
 
-      - name: Make a change
+      - name: Make random commits
         run: |
-          echo "Auto commit at $(date)" >> daily.txt
+          for i in $(seq 1 ${{ steps.vars.outputs.commits }})
+          do
+            DELAY=$(( RANDOM % 720 ))   # up to 12 hours delay (in minutes)
+            echo "Waiting $DELAY minutes before commit #$i..."
+            sleep "${DELAY}m"
 
-      - name: Commit and push
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add daily.txt
-          git commit -m "Auto commit at $(date)" || echo "No changes to commit"
-          git push
+            echo "Commit #$i at $(date)" >> daily.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add daily.txt
+            git commit -m "Auto commit #$i at $(date)" || echo "No changes"
+            git push
+          done
